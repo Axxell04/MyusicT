@@ -342,8 +342,8 @@
 </script>
 
 <main class="flex flex-col h-dvh max-h-dvh w-full overflow-hidden">
-  <TestPlugins />
-    <span>{messageCatch}</span>
+  <!-- <TestPlugins />
+    <span>{messageCatch}</span> -->
   <FuncWebSocket
     {getPlaylists}
     {getMusics}
@@ -385,6 +385,7 @@
     {toggleModalAddMusicIsVisible}
     {toggleModalRemoveMusicIsVisible}
     {playlistSelected}
+    {musics}
   />
   <section class="h-full overflow-auto flex flex-row">
     <PlaylistList

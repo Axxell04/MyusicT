@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Music } from "$lib/interfaces/music";
 	import type { Playlist } from "$lib/interfaces/playlist.js";
 import Icon from "@iconify/svelte";
 	import { fade, fly, scale, slide } from "svelte/transition";
@@ -11,9 +12,10 @@ import Icon from "@iconify/svelte";
         toggleModalAddMusicIsVisible: (visible?: boolean) => void
         toggleModalRemoveMusicIsVisible: (visible?: boolean) => void
         playlistSelected: Playlist | undefined
+        musics: Music[]
     }
 
-    let { managerMenuIsVisible, WS, sendMessage, toggleModalAddMusicIsVisible, playlistSelected, toggleModalRemoveMusicIsVisible }: Props = $props()
+    let { managerMenuIsVisible, WS, sendMessage, toggleModalAddMusicIsVisible, playlistSelected, toggleModalRemoveMusicIsVisible, musics }: Props = $props()
 
     let urlToDownload = $state("");
     let alertsInput = $state({
@@ -55,7 +57,7 @@ import Icon from "@iconify/svelte";
 
     </div>
 
-    {#if playlistSelected?.id !== 0 }
+    {#if playlistSelected?.id !== 0}
     <div in:fade class="flex flex-row gap-2 text-zinc-900 place-content-center mx-auto">
         <button class="flex flex-row gap-1 bg-lime-500 hover:bg-lime-400 rounded-xl px-2 py-1 place-items-center" 
         onclick={() => toggleModalAddMusicIsVisible()}
@@ -65,6 +67,7 @@ import Icon from "@iconify/svelte";
                 Canción
             </span>
         </button>
+        {#if musics.length}
         <button class="flex flex-row gap-1 bg-red-400 hover:bg-red-300 rounded-xl px-2 py-1 place-items-center"
         onclick={() => toggleModalRemoveMusicIsVisible()}
         >
@@ -72,9 +75,12 @@ import Icon from "@iconify/svelte";
             <span>
                 Canción
             </span>
-        </button>
+        </button>        
+        {/if}
     </div>
-    {:else}
+    
+    
+    {:else if playlistSelected?.id === 0 && musics.length}
     <div in:fade class="flex flex-row gap-2 text-zinc-900 place-content-center mx-auto">
         <button class="flex flex-row gap-1 bg-red-400 hover:bg-red-300 rounded-xl px-2 py-1 place-items-center"
         onclick={() => toggleModalRemoveMusicIsVisible()}

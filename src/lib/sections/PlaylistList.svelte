@@ -20,7 +20,7 @@
 </script>
 
 {#if playlistIsVisible}
-<div transition:slide={{axis: "x", }} class="scroll-app flex flex-col gap-1 p-2 bg-zinc-950/30 backdrop-blur overflow-auto h-full border-lime-400">
+<div transition:slide={{axis: "x", }} class="scroll-app flex flex-col gap-1 p-2 bg-zinc-950/30 backdrop-blur overflow-y-auto min-w-min h-full border-lime-400">
     <div class="flex flex-row gap-2 text-zinc-900 w-full place-content-center">
         <button class="flex flex-row gap-1 bg-lime-500 hover:bg-lime-400 hover:cursor-pointer rounded-xl px-2 py-1 place-items-center" onclick={toggleModalNewPlsIsVisible}>
             <Icon icon="fa-solid:plus" />
@@ -35,16 +35,24 @@
             </span>
         </button>
     </div>
-    {#each playlists as playlist}
-    <button class="hover:text-lime-300 text-start rounded-full py-1 px-3 border border-transparent hover:border-lime-400 hover:cursor-pointer active:bg-zinc-800" 
-    onclick={()=>getMusics('', playlist)}
-    >
-        <div>
-            <span class="line-clamp-1 {playlistSelected?.id === playlist.id ? 'text-lime-400' : '' }">
-                {playlist.name}
-            </span>
-        </div>
-    </button>
-    {/each}
+    {#if playlists.length}
+        {#if playlists[0].id === -1}
+        <span class="text-lime-400 text-center">
+            No hay canciones descargadas
+        </span>            
+        {:else}
+        {#each playlists as playlist}
+        <button class="hover:text-lime-300 text-start rounded-full py-1 px-3 border border-transparent hover:border-lime-400 hover:cursor-pointer active:bg-zinc-800" 
+        onclick={()=>getMusics('', playlist)}
+        >
+            <div>
+                <span class="line-clamp-1 {playlistSelected?.id === playlist.id ? 'text-lime-400' : '' }">
+                    {playlist.name}
+                </span>
+            </div>
+        </button>
+        {/each}
+        {/if}
+    {/if}
 </div>
 {/if}
