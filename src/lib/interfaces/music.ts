@@ -3,5 +3,6 @@ export interface Music {
     name: string
     author: string
     duration: string
-    path: string
+    path?: string
+    uri?: string
 }

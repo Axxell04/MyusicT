@@ -1,17 +1,15 @@
 <script lang="ts">
   import type { Music } from "$lib/interfaces/music.js";
   import Icon from "@iconify/svelte";
-  import { scale } from "svelte/transition";
-  import ManagerMenu from "./ManagerMenu.svelte";
+  import ArtistFilter from "$lib/components/ArtistFilter.svelte";
   import type { Playlist } from "$lib/interfaces/playlist.js";
   import { onMount } from "svelte";
 
   interface Props {
-    getMusics: (valueToSearch?: string, playlist?: Playlist) => void;
-    togglePlaylistIsVisible: () => void;
-    toggleManagerMenuIsVisible: () => void;
-    playlistIsVisible: boolean;
-    managerMenuIsVisible: boolean;
+    getMusics: (valueToSearch?: string, playlist?: Playlist, artists?: string[]) => void;
+    allMusics: Music[];
+    selectedArtists: string[];
+    onArtistsChange: (artists: string[]) => void;
     playing?: boolean;
     play?: () => void;
     pause?: () => void;
@@ -19,48 +17,47 @@
 
   let {
     getMusics,
-    togglePlaylistIsVisible,
-    toggleManagerMenuIsVisible,
-    playlistIsVisible,
-    managerMenuIsVisible,
+    allMusics,
+    selectedArtists,
+    onArtistsChange,
     playing,
     play,
     pause
   }: Props = $props();
 
   let valueToSearch = $state("");
-
-  // HTML Elements
   let inputSearch: HTMLInputElement | undefined = $state();
-
   let inputSearchIsFocused = $state(false);
 
   function clearValueToSearch() {
     valueToSearch = "";
-    getMusics();
+    getMusics("", undefined, selectedArtists);
     focusInputSearch();
   }
 
+  function handleSearch() {
+    getMusics(valueToSearch, undefined, selectedArtists);
+  }
+
+  function handleArtistsChange(artists: string[]) {
+    onArtistsChange(artists);
+    getMusics(valueToSearch, undefined, artists);
+  }
+
   function focusInputSearch() {
-    if (!inputSearch) {
-      return;
-    }
+    if (!inputSearch) return;
     inputSearch.focus();
   }
 
   function eventsKeyboard(event: Event) {
-    if (inputSearchIsFocused) {
-      return;
-    }
-    const keybordEvent = event as KeyboardEvent;
-
-    console.log(keybordEvent.code);
-    if (keybordEvent.code.toLowerCase() === "space") {
-        if (playing && pause) {
-            pause();
-        } else if (play) {
-            play();
-        }
+    if (inputSearchIsFocused) return;
+    const keyboardEvent = event as KeyboardEvent;
+    if (keyboardEvent.code.toLowerCase() === "space") {
+      if (playing && pause) {
+        pause();
+      } else if (play) {
+        play();
+      }
     }
   }
 
@@ -74,75 +71,65 @@
 
   onMount(() => {
     window.addEventListener("keypress", eventsKeyboard);
-
     return () => {
       window.removeEventListener("keypress", eventsKeyboard);
     };
   });
 </script>
 
-<section class="flex flex-row gap-2 p-4 bg-zinc-950/30">
-  <div
-    class="flex flex-row gap-2 p-1 border border-lime-400 bg-transparent rounded-full"
-  >
-    <input
-      bind:value={valueToSearch}
-      bind:this={inputSearch}
-      type="text"
-      class="bg-transparent outline-none pl-1 text-zinc-50"
-      oninput={() => getMusics(valueToSearch)}
-      spellcheck="false"
-      placeholder="Buscar..."
-      onfocus={handleInputSearchFocus}
-      onblur={handleInputSearchBlur}
-    />
-    <div class="flex flex-row gap-1">
-      <button
-        class="active:scale-95 cursor-pointer"
-        onclick={valueToSearch ? clearValueToSearch : focusInputSearch}
-      >
-        <Icon
-          icon="mynaui:x-circle"
-          class="text-xl {valueToSearch ? 'text-lime-400' : 'text-lime-400/50'}"
-        />
-      </button>
-      <button
-        class="bg-lime-400 p-1 cursor-pointer rounded-full hover:bg-lime-300"
-        onclick={() => getMusics(valueToSearch)}
-      >
-        <Icon icon="fa-solid:search" class="text-2xl text-zinc-900" />
-      </button>
+<header
+  class="flex items-center gap-4 px-4 py-3 h-16 shrink-0"
+  style="background-color: var(--bg-secondary); border-bottom: 1px solid var(--border);"
+>
+  <!-- Logo -->
+  <div class="flex items-center gap-2 shrink-0">
+    <Icon icon="lucide:music" class="w-6 h-6" style="color: var(--accent);" />
+    <span class="text-lg font-semibold hidden sm:block" style="color: var(--text-primary);">
+      MyusicT
+    </span>
+  </div>
+
+  <!-- Search + Artist Filter -->
+  <div class="flex items-center flex-1 max-w-lg gap-2 min-w-0">
+    <!-- Search input -->
+    <div
+      class="flex items-center flex-1 min-w-0 gap-2 px-3 py-2 rounded-xl transition-all duration-200"
+      style="
+        background-color: var(--bg-tertiary);
+        border: 1px solid var(--border);
+      "
+    >
+      <Icon icon="lucide:search" class="w-4 h-4 shrink-0" style="color: var(--text-muted);" />
+      <input
+        bind:value={valueToSearch}
+        bind:this={inputSearch}
+        type="text"
+        class="flex-1 min-w-0 bg-transparent outline-none text-sm"
+        style="color: var(--text-primary);"
+        oninput={handleSearch}
+        spellcheck="false"
+        placeholder="Buscar canción o artista..."
+        onfocus={handleInputSearchFocus}
+        onblur={handleInputSearchBlur}
+      />
+      {#if valueToSearch}
+        <button
+          class="p-1 rounded-full transition-colors duration-200 hover:opacity-80"
+          style="color: var(--text-muted);"
+          onclick={clearValueToSearch}
+        >
+          <Icon icon="lucide:x" class="w-4 h-4" />
+        </button>
+      {/if}
+    </div>
+
+    <!-- Artist Filter -->
+    <div class="shrink-0">
+      <ArtistFilter
+        {allMusics}
+        {selectedArtists}
+        onSelectionChange={handleArtistsChange}
+      />
     </div>
   </div>
-  <div class="ml-auto flex flex-row gap-2">
-    <button
-      class="text-lime-500 hover:text-lime-300"
-      onclick={toggleManagerMenuIsVisible}
-    >
-      {#if managerMenuIsVisible}
-        <div in:scale>
-          <Icon icon="fa-solid:chevron-circle-up" class="text-3xl" />
-        </div>
-      {:else}
-        <div in:scale>
-          <Icon icon="fa-solid:chevron-circle-down" class="text-3xl" />
-        </div>
-      {/if}
-    </button>
-
-    <button
-      class="text-lime-500 hover:text-lime-300"
-      onclick={togglePlaylistIsVisible}
-    >
-      {#if playlistIsVisible}
-        <div in:scale>
-          <Icon icon="mynaui:x" class="text-3xl " />
-        </div>
-      {:else}
-        <div in:scale>
-          <Icon icon="fa-solid:bars" class="text-3xl " />
-        </div>
-      {/if}
-    </button>
-  </div>
-</section>
+</header>

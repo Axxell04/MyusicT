@@ -1,100 +1,257 @@
 @import 'tailwindcss';
-/* @import 'tailwindcss/components';
-@import 'tailwindcss/utilities'; */
+
+/* ============================================
+   Open Design - Design Tokens
+   ============================================ */
+
+/* Light Mode (default) */
+:root {
+  /* Backgrounds */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8fafc;
+  --bg-tertiary: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-hover: #f1f5f9;
+
+  /* Accent (verde principal) */
+  --accent: #22c55e;
+  --accent-hover: #16a34a;
+  --accent-light: #dcfce7;
+  --accent-gradient: linear-gradient(135deg, #22c55e, #16a34a);
+
+  /* Texto */
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+
+  /* Bordes */
+  --border: #e2e8f0;
+  --border-active: #22c55e;
+
+  /* Glassmorphism */
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.3);
+
+  /* Sombras */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+
+  /* Scrollbar */
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #22c55e;
+
+  /* Range input */
+  --range-track: #e2e8f0;
+  --range-thumb: #22c55e;
+
+  /* Error */
+  --error: #ef4444;
+  --error-light: #fef2f2;
+}
+
+/* Dark Mode */
+[data-theme="dark"] {
+  /* Backgrounds */
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-tertiary: #334155;
+  --bg-card: #1e293b;
+  --bg-hover: #334155;
+
+  /* Accent (verde claro para dark) */
+  --accent: #4ade80;
+  --accent-hover: #22c55e;
+  --accent-light: rgba(74, 222, 128, 0.1);
+  --accent-gradient: linear-gradient(135deg, #4ade80, #22c55e);
+
+  /* Texto */
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* Bordes */
+  --border: #334155;
+  --border-active: #4ade80;
+
+  /* Glassmorphism */
+  --glass-bg: rgba(15, 23, 42, 0.7);
+  --glass-border: rgba(51, 65, 85, 0.3);
+
+  /* Sombras */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
+
+  /* Scrollbar */
+  --scrollbar-track: #1e293b;
+  --scrollbar-thumb: #4ade80;
+
+  /* Range input */
+  --range-track: #334155;
+  --range-thumb: #4ade80;
+
+  /* Error */
+  --error: #f87171;
+  --error-light: rgba(248, 113, 113, 0.1);
+}
+
+/* ============================================
+   Base Styles
+   ============================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
 
 button {
-    outline: 0px;
+  outline: 0px;
 }
 
-:root {
-  --color-bg-scroll: rgb(35, 46, 51);
-}
+/* ============================================
+   Scrollbar
+   ============================================ */
 
 .scroll-app {
-  --sb-track-color: rgb(35, 46, 51);
-  --sb-thumb-color: rgb(132, 204, 22);
-  --sb-size: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 .scroll-app::-webkit-scrollbar {
-  width: var(--sb-size)
+  width: 8px;
+  height: 8px;
 }
 
 .scroll-app::-webkit-scrollbar-track {
-  background: var(--sb-track-color);
-  border-radius: 20px;
+  background: var(--scrollbar-track);
+  border-radius: 4px;
 }
 
 .scroll-app::-webkit-scrollbar-thumb {
-  background: var(--sb-thumb-color);
-  border-radius: 20px;
-  
+  background: var(--scrollbar-thumb);
+  border-radius: 4px;
+}
+
+.scroll-app::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-hover);
 }
 
 @supports not selector(::-webkit-scrollbar) {
   .scroll-app {
-    scrollbar-color: var(--sb-thumb-color)
-                     var(--sb-track-color);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 }
 
-/*********** Baseline, reset styles ***********/
+/* ============================================
+   Range Input
+   ============================================ */
+
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
-  /* width: 25rem; */
-  /* --fill-color: #67cc16; */
 }
 
-/* Removes default focus */
 input[type="range"]:focus {
   outline: none;
 }
 
-/******** Chrome, Safari, Opera and Edge Chromium styles ********/
-/* slider track */
+/* Chrome, Safari, Opera and Edge Chromium */
 input[type="range"]::-webkit-slider-runnable-track {
-  background-color: #232e33;
+  background-color: var(--range-track);
   border-radius: 0.5rem;
   height: 0.5rem;
 }
 
-/* slider thumb */
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; /* Override default look */
+  -webkit-appearance: none;
   appearance: none;
-  margin-top: -4px; /* Centers thumb on the track */
-  background-color: #67cc16;
+  margin-top: -4px;
+  background-color: var(--range-thumb);
   border-radius: 0.5rem;
   height: 1rem;
   width: 1rem;
 }
 
 input[type="range"]:focus::-webkit-slider-thumb {
-  outline: 3px solid #67cc16;
+  outline: 3px solid var(--accent);
   outline-offset: 0.125rem;
 }
 
-/*********** Firefox styles ***********/
-/* slider track */
+/* Firefox */
 input[type="range"]::-moz-range-track {
-  background-color: #232e33;
+  background-color: var(--range-track);
   border-radius: 0.5rem;
   height: 0.5rem;
 }
 
-/* slider thumb */
 input[type="range"]::-moz-range-thumb {
-  background-color: #67cc16;
-  border: none; /*Removes extra border that FF applies*/
+  background-color: var(--range-thumb);
+  border: none;
   border-radius: 0.5rem;
   height: 1rem;
   width: 1rem;
 }
 
-input[type="range"]:focus::-moz-range-thumb{
-  outline: 3px solid #67cc16;
+input[type="range"]:focus::-moz-range-thumb {
+  outline: 3px solid var(--accent);
   outline-offset: 0.125rem;
+}
+
+/* ============================================
+   Glassmorphism Utilities
+   ============================================ */
+
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+}
+
+.glass-strong {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+}
+
+/* ============================================
+   Animation Utilities
+   ============================================ */
+
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.animate-pulse-accent {
+  animation: pulse-accent 2s infinite;
+}
+
+@keyframes pulse-accent {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* ============================================
+   Theme Transition
+   ============================================ */
+
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease !important;
 }

@@ -1,155 +1,301 @@
 <script lang="ts">
-	import type { Music } from "$lib/interfaces/music.js";
-	import type { PlayerTime } from "$lib/interfaces/playerTime.js";
-    import Icon from "@iconify/svelte";
-	import { scale, slide } from "svelte/transition";
+  import type { Music } from "$lib/interfaces/music.js";
+  import type { PlayerTime } from "$lib/interfaces/playerTime.js";
+  import Icon from "@iconify/svelte";
+  import { scale, slide } from "svelte/transition";
 
-    interface Props {
-        playerCurrentTime: PlayerTime
-        playerTotalTime: PlayerTime
-        playerVolume: number
-        playing: boolean
-        randomMode: boolean
-        musicSelected: Music | undefined
-        updatePlayerCurrentTime: (e: Event) => void
-        updatePlayerVolume: (e: Event) => void
-        play: () => void
-        pause: () => void
-        playNextMusic: () => void
-        playPreviusMusic: () => void
-        toggleRandomMode: () => void
-    }
+  interface Props {
+    playerCurrentTime: PlayerTime;
+    playerTotalTime: PlayerTime;
+    playerVolume: number;
+    playing: boolean;
+    randomMode: boolean;
+    musicSelected: Music | undefined;
+    updatePlayerCurrentTime: (e: Event) => void;
+    updatePlayerVolume: (e: Event) => void;
+    play: () => void;
+    pause: () => void;
+    playNextMusic: () => void;
+    playPreviusMusic: () => void;
+    toggleRandomMode: () => void;
+  }
 
-    let {playerCurrentTime, playerTotalTime, playerVolume, playing, updatePlayerCurrentTime, updatePlayerVolume, play, pause, playNextMusic, playPreviusMusic, musicSelected, randomMode, toggleRandomMode}:Props = $props()
+  let {
+    playerCurrentTime,
+    playerTotalTime,
+    playerVolume,
+    playing,
+    updatePlayerCurrentTime,
+    updatePlayerVolume,
+    play,
+    pause,
+    playNextMusic,
+    playPreviusMusic,
+    musicSelected,
+    randomMode,
+    toggleRandomMode,
+  }: Props = $props();
 
-    let volumeIsVisible = $state(false);
+  let volumeIsVisible = $state(false);
 
-    let previusIsPressed = $state(false);
-    let nextIsPressed = $state(false);
-    let randomIsPressed = $state(false);
-    let volumeIsPressed = $state(false);
+  function toggleVolume() {
+    volumeIsVisible = !volumeIsVisible;
+  }
 
-    function previusPressed () {
-        previusIsPressed = true;
-        setTimeout(() => {
-            previusIsPressed = false;
-        }, 100)
-    }
-
-    function nextPressed () {
-        nextIsPressed = true;
-        setTimeout(() => {
-            nextIsPressed = false;
-        }, 100)
-    }
-
-    function randomPressed () {
-        toggleRandomMode();
-        randomIsPressed = true;
-        setTimeout(() => {
-            randomIsPressed = false;
-        }, 100)
-    }
-
-    function volumePressed () {
-        toggleVolume();
-        volumeIsPressed = true;
-        setTimeout(() => {
-            volumeIsPressed = false;
-        }, 100)
-    }
-
-    function toggleVolume () {
-        volumeIsVisible = !volumeIsVisible;
-    }
-
-
+  function getVolumeIcon() {
+    if (playerVolume >= 0.9) return "lucide:volume-2";
+    if (playerVolume >= 0.5) return "lucide:volume-1";
+    if (playerVolume > 0) return "lucide:volume";
+    return "lucide:volume-x";
+  }
 </script>
 
-{#if volumeIsVisible}
-<div transition:slide={{axis: "y"}} class="flex flex-col px-3 border-lime-400 bg-zinc-950/30">
-    <div class="flex">
-        <span class="mx-auto">
-            {(playerVolume*100).toFixed(0)}
+<footer
+  class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 px-3 sm:px-4 py-2 sm:py-3 shrink-0"
+  style="background-color: var(--bg-secondary); border-top: 1px solid var(--border);"
+>
+  <!-- Mobile: Compact song info -->
+  <div class="flex sm:hidden items-center gap-2 w-full">
+    <div
+      class="flex items-center justify-center w-10 h-10 rounded-lg shrink-0"
+      style="background: var(--accent-gradient);"
+    >
+      <Icon icon="lucide:music" class="w-5 h-5 text-white/90" />
+    </div>
+    <div class="flex flex-col min-w-0 flex-1 gap-0.5">
+      {#if musicSelected}
+        <span class="text-xs font-medium truncate" style="color: var(--text-primary);">
+          {musicSelected.name}
         </span>
+        <span class="text-[10px] truncate" style="color: var(--text-secondary);">
+          {musicSelected.author}
+        </span>
+      {:else}
+        <span class="text-xs font-medium truncate" style="color: var(--text-muted);">
+          Sin canción
+        </span>
+      {/if}
     </div>
-    <div class="">
-        <input type="range" class="w-full outline-none" max={1} min={0} step={0.01} value={playerVolume} oninput={e=>updatePlayerVolume(e)}>
-    </div>
-</div>
-{/if}
+  </div>
 
-<div class="flex flex-row p-3 gap-4 place-items-center border-lime-400 bg-zinc-950/30">
-    <section class="flex flex-row gap-2">
-        <button onclick={()=>{playPreviusMusic(); previusPressed()}}>
-            {#if !previusIsPressed}
-                <div in:scale>
-                    <Icon icon="fa-solid:step-backward" class="text-lime-500 text-3xl" />
-                </div>
-            {:else}
-                <div class="opacity-0">
-                    <Icon icon="fa-solid:step-backward" class="text-lime-500 text-3xl" />
-                </div>
-            {/if}
+  <!-- Mobile: Controls + Progress -->
+  <div class="flex sm:hidden flex-col gap-1.5 w-full">
+    <!-- Progress bar -->
+    <div class="flex items-center gap-1.5 w-full px-1">
+      <span class="text-[10px] w-8 text-right" style="color: var(--text-muted);">
+        {playerCurrentTime.asString || '00:00'}
+      </span>
+      <input
+        type="range"
+        class="flex-1 h-1"
+        max={playerTotalTime.asNumber}
+        min={0}
+        value={playerCurrentTime.asNumber}
+        oninput={(e) => updatePlayerCurrentTime(e)}
+      />
+      <span class="text-[10px] w-8" style="color: var(--text-muted);">
+        {playerTotalTime.asString || '00:00'}
+      </span>
+    </div>
+
+    <!-- Controls row -->
+    <div class="flex items-center justify-between gap-2">
+      <!-- Left: Random -->
+      <button
+        class="p-1.5 rounded-full transition-all duration-200 active:scale-95"
+        style="color: {randomMode ? 'var(--accent)' : 'var(--text-secondary)'};"
+        onclick={toggleRandomMode}
+      >
+        <Icon icon="lucide:shuffle" class="w-4 h-4" />
+      </button>
+
+      <!-- Center: Prev / Play / Next -->
+      <div class="flex items-center gap-1">
+        <button
+          class="p-1.5 rounded-full transition-all duration-200 active:scale-95"
+          style="color: var(--text-secondary);"
+          onclick={playPreviusMusic}
+        >
+          <Icon icon="lucide:skip-back" class="w-4 h-4" />
         </button>
-        <button onclick={playing ? pause : play}>
-            {#if playing}
-                <div in:scale>
-                    <Icon icon="fa-solid:pause" class="text-lime-500 text-3xl" />
-                </div>
-            {:else}    
-                <div in:scale>
-                    <Icon icon="fa-solid:play" class="text-lime-500 text-3xl" />
-                </div>
-            {/if}
+
+        <button
+          class="p-2.5 rounded-full transition-all duration-200 active:scale-95"
+          style="background-color: var(--accent); color: white;"
+          onclick={playing ? pause : play}
+        >
+          {#if playing}
+            <Icon icon="lucide:pause" class="w-5 h-5" />
+          {:else}
+            <Icon icon="lucide:play" class="w-5 h-5" />
+          {/if}
         </button>
-        <button onclick={()=>{playNextMusic(); nextPressed()}}>
-            {#if !nextIsPressed}
-                <div in:scale>
-                    <Icon icon="fa-solid:step-forward" class="text-lime-500 text-3xl" />            
-                </div>
-            {:else}   
-                <div class="opacity-0">
-                    <Icon icon="fa-solid:step-forward" class="text-lime-500 text-3xl" />            
-                </div>
-            {/if}
+
+        <button
+          class="p-1.5 rounded-full transition-all duration-200 active:scale-95"
+          style="color: var(--text-secondary);"
+          onclick={playNextMusic}
+        >
+          <Icon icon="lucide:skip-forward" class="w-4 h-4" />
         </button>
-    </section>
-    <section class="flex flex-col flex-grow gap-1">
-        <div class="flex flex-col place-items-start">
-            <span class="text-lg line-clamp-1">{musicSelected ? musicSelected.name : '----------------'}</span>
-            <span class="font-light text-stone-400">{musicSelected ? musicSelected.author : '-------'}</span>
-        </div>
-        <div class="flex flex-col">
-            <input class="outline-none" type="range" name="" id="" value={playerCurrentTime.asNumber} max={playerTotalTime.asNumber} oninput={(e)=>updatePlayerCurrentTime(e)}>
-            <div class="flex flex-row justify-between text-stone-400 font-light">
-                <span>{!playerCurrentTime.asString ? '00:00' : playerCurrentTime.asString}</span>
-                <span>{!playerTotalTime.asString ? '00:00' : playerTotalTime.asString}</span>
+      </div>
+
+      <!-- Right: Volume -->
+      <div class="relative">
+        <button
+          class="p-1.5 rounded-full transition-all duration-200 active:scale-95"
+          style="color: var(--text-secondary);"
+          onclick={toggleVolume}
+        >
+          <Icon icon={getVolumeIcon()} class="w-4 h-4" />
+        </button>
+
+        {#if volumeIsVisible}
+          <div
+            transition:slide={{ axis: 'y' }}
+            class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-xl w-10"
+            style="background-color: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-lg);"
+          >
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-[10px]" style="color: var(--text-muted);">
+                {Math.round(playerVolume * 100)}
+              </span>
+              <input
+                type="range"
+                class="h-20 w-1.5"
+                style="writing-mode: vertical-lr; direction: rtl;"
+                max={1}
+                min={0}
+                step={0.01}
+                value={playerVolume}
+                oninput={(e) => updatePlayerVolume(e)}
+              />
             </div>
+          </div>
+        {/if}
+      </div>
+    </div>
+  </div>
+
+  <!-- Desktop: Song Info -->
+  <div class="hidden sm:flex items-center gap-3 min-w-0 w-48 lg:w-64 shrink-0">
+    <div
+      class="flex items-center justify-center w-10 h-10 lg:w-12 lg:h-12 rounded-lg shrink-0"
+      style="background: var(--accent-gradient);"
+    >
+      <Icon icon="lucide:music" class="w-5 h-5 lg:w-6 lg:h-6 text-white/90" />
+    </div>
+    <div class="flex flex-col min-w-0 gap-0.5">
+      {#if musicSelected}
+        <span class="text-sm font-medium truncate" style="color: var(--text-primary);">
+          {musicSelected.name}
+        </span>
+        <span class="text-xs truncate" style="color: var(--text-secondary);">
+          {musicSelected.author}
+        </span>
+      {:else}
+        <span class="text-sm font-medium truncate" style="color: var(--text-muted);">
+          Sin canción
+        </span>
+        <span class="text-xs truncate" style="color: var(--text-muted);">
+          --
+        </span>
+      {/if}
+    </div>
+  </div>
+
+  <!-- Desktop: Controls + Progress -->
+  <div class="hidden sm:flex flex-col flex-1 items-center gap-2">
+    <div class="flex items-center gap-2">
+      <button
+        class="p-2 rounded-full transition-all duration-200 hover:scale-110 active:scale-95"
+        style="color: var(--text-secondary);"
+        onclick={playPreviusMusic}
+      >
+        <Icon icon="lucide:skip-back" class="w-5 h-5" />
+      </button>
+
+      <button
+        class="p-3 rounded-full transition-all duration-200 hover:scale-105 active:scale-95"
+        style="background-color: var(--accent); color: white;"
+        onclick={playing ? pause : play}
+      >
+        {#if playing}
+          <Icon icon="lucide:pause" class="w-5 h-5" />
+        {:else}
+          <Icon icon="lucide:play" class="w-5 h-5" />
+        {/if}
+      </button>
+
+      <button
+        class="p-2 rounded-full transition-all duration-200 hover:scale-110 active:scale-95"
+        style="color: var(--text-secondary);"
+        onclick={playNextMusic}
+      >
+        <Icon icon="lucide:skip-forward" class="w-5 h-5" />
+      </button>
+    </div>
+
+    <div class="flex items-center gap-2 w-full max-w-md">
+      <span class="text-xs w-10 text-right" style="color: var(--text-muted);">
+        {playerCurrentTime.asString || '00:00'}
+      </span>
+      <input
+        type="range"
+        class="flex-1"
+        max={playerTotalTime.asNumber}
+        min={0}
+        value={playerCurrentTime.asNumber}
+        oninput={(e) => updatePlayerCurrentTime(e)}
+      />
+      <span class="text-xs w-10" style="color: var(--text-muted);">
+        {playerTotalTime.asString || '00:00'}
+      </span>
+    </div>
+  </div>
+
+  <!-- Desktop: Volume + Random -->
+  <div class="hidden sm:flex items-center gap-2 shrink-0">
+    <button
+      class="p-2 rounded-full transition-all duration-200 hover:scale-110 active:scale-95"
+      style="color: {randomMode ? 'var(--accent)' : 'var(--text-secondary)'};"
+      onclick={toggleRandomMode}
+    >
+      <Icon icon="lucide:shuffle" class="w-5 h-5" />
+    </button>
+
+    <div class="relative">
+      <button
+        class="p-2 rounded-full transition-all duration-200 hover:scale-110 active:scale-95"
+        style="color: var(--text-secondary);"
+        onclick={toggleVolume}
+      >
+        <Icon icon={getVolumeIcon()} class="w-5 h-5" />
+      </button>
+
+      {#if volumeIsVisible}
+        <div
+          transition:slide={{ axis: 'y' }}
+          class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-3 rounded-xl"
+          style="background-color: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-lg);"
+        >
+          <div class="flex flex-col items-center gap-2">
+            <span class="text-xs" style="color: var(--text-muted);">
+              {Math.round(playerVolume * 100)}%
+            </span>
+            <input
+              type="range"
+              class="h-24 w-2"
+              style="writing-mode: vertical-lr; direction: rtl;"
+              max={1}
+              min={0}
+              step={0.01}
+              value={playerVolume}
+              oninput={(e) => updatePlayerVolume(e)}
+            />
+          </div>
         </div>
-    </section>
-    <section class="flex flex-col gap-1 min-w-[40.70px]">
-        <button onclick={()=>{volumePressed()}}>
-            {#if !volumeIsPressed}
-                <div in:scale>
-                    <Icon icon="fa-solid:{playerVolume >= .9 ? 'volume-up' : (playerVolume >= .5 ? 'volume' : (playerVolume > .0 ? 'volume-down' : 'volume-off'))}" class="text-lime-500 text-4xl" />
-                </div>
-            {:else}    
-                <div class="opacity-0">
-                    <Icon icon="fa-solid:volume" class=" text-4xl" />
-                </div>
-            {/if}
-        </button>
-        <button onclick={()=>{randomPressed()}}>
-            {#if !randomIsPressed}
-                <div in:scale>
-                    <Icon icon="fa-solid:random" class="{randomMode ? 'text-lime-500': 'text-lime-500/60'} text-4xl" />
-                </div>
-            {:else}    
-                <div class="opacity-0">
-                    <Icon icon="fa-solid:random" class=" text-4xl" />
-                </div>
-            {/if}
-        </button>
-    </section>
-</div>
+      {/if}
+    </div>
+  </div>
+</footer>

@@ -10,11 +10,19 @@
     "opener:default",
     "dialog:default",
     "fs:default",
+    "fs:allow-exists",
+    "fs:allow-create",
+    "fs:allow-write",
+    "fs:allow-remove",
     {
-      "identifier": "fs:allow-exists",
+      "identifier": "fs:scope",
       "allow": [
-        {"path": "$DESKTOP/*"}
+        "$APPLOCALDATA/**/*"
       ]
-    }
+    },
+    "sql:default",
+    "sql:allow-execute",
+    "store:default",
+    "media-session:default"
   ]
 }

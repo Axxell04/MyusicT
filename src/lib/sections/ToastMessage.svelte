@@ -1,18 +1,27 @@
 <script lang="ts">
-	import { scale } from "svelte/transition";
+  import { scale } from "svelte/transition";
+  import Icon from "@iconify/svelte";
 
-    interface Props {
-        message: string
-    }
+  interface Props {
+    message: string;
+  }
 
-    let { message }: Props = $props()
-
+  let { message }: Props = $props();
 </script>
 
 {#if message}
-<section transition:scale class="w-full absolute top-5">
-    <div class="w-fit mx-auto py-2 px-3 rounded-lg bg-zinc-800 border border-lime-500 text-lime-400">
+  <section
+    transition:scale
+    class="fixed bottom-24 right-4 z-50"
+  >
+    <div
+      class="flex items-center gap-2 px-4 py-3 rounded-xl"
+      style="background-color: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-lg);"
+    >
+      <Icon icon="lucide:check-circle" class="w-4 h-4 shrink-0" style="color: var(--accent);" />
+      <span class="text-sm" style="color: var(--text-primary);">
         {message}
+      </span>
     </div>
-</section>
+  </section>
 {/if}
