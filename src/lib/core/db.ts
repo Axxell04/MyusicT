@@ -77,8 +77,15 @@ export async function getSyncMusics (options: GetSyncMusicsOptions = {}) {
     let { valueToSearch, playlistId } = options;
     let musics: Music[];
     try {
-        if (valueToSearch) {
-            musics = await db.select("SELECT * FROM music WHERE author = $1 OR name = $1", [valueToSearch]);
+        if (valueToSearch && playlistId) {
+            const pattern = `%${valueToSearch}%`;
+            musics = await db.select(
+                "SELECT m.* FROM music m JOIN pls_music pm ON m.id = pm.id_music WHERE pm.id_pls = $1 AND (m.author LIKE $2 OR m.name LIKE $2)",
+                [playlistId, pattern]
+            );
+        } else if (valueToSearch) {
+            const pattern = `%${valueToSearch}%`;
+            musics = await db.select("SELECT * FROM music WHERE author LIKE $1 OR name LIKE $1", [pattern]);
         } else if (playlistId) {
             musics = await db.select("SELECT id, name, author, duration, uri FROM music JOIN pls_music ON music.id = pls_music.id_music WHERE pls_music.id_pls = $1", [playlistId]);
         } else {
@@ -155,8 +162,10 @@ export async function hasMusic (id: number): Promise<boolean> {
     }
 }
 
-export async function syncPlaylist (playlist: Playlist, musics: Music[], onProgress?: SyncProgressCallback) {
+export async function syncPlaylist (playlist: Playlist, musics: Music[], onProgress?: SyncProgressCallback, signal?: AbortSignal) {
     if (!db) { return };
+    if (signal?.aborted) return;
+
     try {
         await db.execute("INSERT OR REPLACE INTO pls (id, name) VALUES ($1, $2)", [playlist.id, playlist.name]);
     } catch (e) {
@@ -171,12 +180,14 @@ export async function syncPlaylist (playlist: Playlist, musics: Music[], onProgr
 
     // Quitar las canciones que ya no están en la playlist del servidor
     for (const id of removedIds) {
+        if (signal?.aborted) return;
         await desyncMusicToPlaylist({ id } as Music, playlist);
     }
 
     // Descargar solo lo que falta; lo ya sincronizado se salta
     let completed = 0;
     for (const music of musics) {
+        if (signal?.aborted) return;
         if (syncedIds.has(music.id)) { continue; };
         let musicOk = false;
         let musicError: string | undefined;
@@ -235,6 +246,48 @@ export async function desyncMusicToPlaylist (music: Music, playlist: Playlist) {
         await checkAnyRelPlaylistExists(playlist);
     } catch (e) {
         console.log(e);
+    }
+}
+
+// Agregar canciones a una playlist en la base de datos local (modo offline)
+export async function addMusicsToPlaylistLocal (playlistId: number, musicIds: number[]) {
+    if (!db) { return; }
+    try {
+        for (const id of musicIds) {
+            // Verificar que la canción exista en la tabla music antes de enlazarla
+            const musicExists = await hasMusic(id);
+            if (!musicExists) { continue; };
+            await db.execute("INSERT OR REPLACE INTO pls_music (id_pls, id_music) VALUES ($1, $2)", [playlistId, id]);
+        }
+    } catch (e) {
+        console.log("Error al agregar canciones a la playlist local: " + e);
+    }
+}
+
+// Quitar canciones de una playlist en la base de datos local (modo offline)
+export async function removeMusicsFromPlaylistLocal (playlistId: number, musicIds: number[]) {
+    if (!db) { return; }
+    try {
+        for (const id of musicIds) {
+            await desyncMusicToPlaylist({ id } as Music, { id: playlistId, name: "" });
+        }
+    } catch (e) {
+        console.log("Error al remover canciones de la playlist local: " + e);
+    }
+}
+
+// Eliminar canciones de la base de datos y disco local (modo offline)
+export async function deleteMusicsLocal (musicIds: number[]) {
+    if (!db) { return; }
+    try {
+        for (const id of musicIds) {
+            // Eliminar enlaces en todas las playlists
+            await db.execute("DELETE FROM pls_music WHERE id_music = $1", [id]);
+            await db.execute("DELETE FROM music WHERE id = $1", [id]);
+            await deleteFile(id);
+        }
+    } catch (e) {
+        console.log("Error al eliminar canciones localmente: " + e);
     }
 }
 

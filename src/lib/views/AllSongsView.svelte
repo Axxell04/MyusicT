@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Music } from "$lib/interfaces/music.js";
+  import type { Playlist } from "$lib/interfaces/playlist.js";
   import MusicItem from "$lib/components/MusicItem.svelte";
   import Icon from "@iconify/svelte";
 
@@ -8,9 +9,10 @@
     musicSelected: Music | undefined;
     isPlaying: boolean;
     selectMusic: (music: Music) => void;
+    toggleModalRemoveMusicIsVisible: (visible?: boolean) => void;
   }
 
-  let { musics, musicSelected, isPlaying, selectMusic }: Props = $props();
+  let { musics, musicSelected, isPlaying, selectMusic, toggleModalRemoveMusicIsVisible }: Props = $props();
 </script>
 
 <div class="flex flex-col h-full overflow-auto scroll-app p-4 pt-6">
@@ -45,7 +47,7 @@
         >
           <Icon icon="lucide:music" class="w-5 h-5 text-white" />
         </div>
-        <div class="flex flex-col">
+        <div class="flex flex-col flex-1 min-w-0">
           <h3 class="text-lg font-semibold" style="color: var(--text-primary);">
             Todas las Canciones
           </h3>
@@ -53,6 +55,15 @@
             {musics.length} {musics.length === 1 ? 'canción' : 'canciones'}
           </span>
         </div>
+        <button
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:opacity-80 shrink-0"
+          style="background-color: var(--error); color: white;"
+          onclick={() => toggleModalRemoveMusicIsVisible(true)}
+          title="Eliminar canciones del servidor"
+        >
+          <Icon icon="lucide:trash-2" class="w-4 h-4" />
+          <span class="hidden sm:inline">Eliminar</span>
+        </button>
       </div>
 
       <div class="flex flex-col gap-1">

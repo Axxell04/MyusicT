@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Music } from "$lib/interfaces/music.js";
   import type { Playlist } from "$lib/interfaces/playlist.js";
+  import { deleteMusicsLocal, removeMusicsFromPlaylistLocal } from "$lib/core/db";
+  import { ONLINE } from "$lib/stores/config";
   import { onMount } from "svelte";
   import { scale } from "svelte/transition";
   import Icon from "@iconify/svelte";
@@ -10,11 +12,12 @@
     toggleModalRemoveMusicIsVisible: (visible?: boolean) => void;
     sendMessage: (command: string, content: object | string) => void;
     getMusics: (valueToSearch?: string, playlist?: Playlist, artists?: string[], returning?: boolean) => Promise<Music[] | undefined>;
+    getPlaylists: (returning?: boolean) => Promise<Playlist[] | undefined>;
     musicsOfPls: Music[];
     playlistSelected: Playlist | undefined;
   }
 
-  let { modalRemoveMusicIsVisible, toggleModalRemoveMusicIsVisible, sendMessage, getMusics, musicsOfPls, playlistSelected }: Props = $props();
+  let { modalRemoveMusicIsVisible, toggleModalRemoveMusicIsVisible, sendMessage, getMusics, getPlaylists, musicsOfPls, playlistSelected }: Props = $props();
 
   let listMusics: Music[] = $state([]);
   let selectedMusics: Music[] = $state([]);
@@ -24,17 +27,31 @@
     e.stopImmediatePropagation();
   }
 
-  function removeMusics() {
-    if (selectedMusics.length > 0) {
-      if (playlistSelected?.id === 0) {
+  async function removeMusics() {
+    if (selectedMusics.length > 0 && playlistSelected) {
+      if (playlistSelected.id === 0 && $ONLINE) {
         sendMessage('delete_musics', {
           id_list: selectedMusics.map((m) => m.id),
         });
-      } else {
+      } else if (playlistSelected.id === 0 && !$ONLINE) {
+        // Modo offline: eliminar de la base de datos y disco local
+        await deleteMusicsLocal(selectedMusics.map((m) => m.id));
+        selectedMusics = [];
+        await getMusics('', playlistSelected);
+        await getPlaylists();
+        toggleModalRemoveMusicIsVisible(false);
+      } else if ($ONLINE) {
         sendMessage('remove_music_of_playlist', {
-          playlist_id: playlistSelected?.id,
+          playlist_id: playlistSelected.id,
           musics_id: selectedMusics.map((m) => m.id),
         });
+      } else {
+        // Modo offline: actualizar la base de datos local directamente
+        await removeMusicsFromPlaylistLocal(playlistSelected.id, selectedMusics.map((m) => m.id));
+        selectedMusics = [];
+        await getMusics('', playlistSelected);
+        await getPlaylists();
+        toggleModalRemoveMusicIsVisible(false);
       }
     }
   }
@@ -107,7 +124,7 @@
       </div>
 
       <!-- Content -->
-      <div class="flex flex-col gap-2 p-6 overflow-y-auto">
+      <div class="flex flex-col gap-2 p-6 overflow-y-auto scroll-app">
         {#if listMusics.length === 0}
           <div class="flex flex-col items-center gap-2 py-8">
             <Icon icon="lucide:music" class="w-8 h-8" style="color: var(--text-muted);" />

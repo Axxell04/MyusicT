@@ -223,6 +223,10 @@
 
   function handleTabChange(tab: string) {
     currentTab = tab;
+    if (tab === 'all') {
+      // Refrescar las canciones al entrar en "Todas las canciones"
+      getMusics('', { id: 0, name: "Todas las canciones" });
+    }
   }
 
   //External controls funtions
@@ -337,6 +341,12 @@
 
   function handleArtistsChange(artists: string[]) {
     selectedArtists = artists;
+  }
+
+  function handleReorderPlaylists(newOrder: Playlist[]) {
+    // Mantener "Todas las canciones" (id 0) al inicio y reemplazar el resto
+    const todalas = playlists.find(p => p.id === 0);
+    playlists = todalas ? [{ ...todalas }, ...newOrder] : [{ id: 0, name: "Todas las canciones" }, ...newOrder];
   }
 
   const getMusicCount = async (playlistId: number) => {
@@ -738,6 +748,7 @@
         {musicSelected}
         isPlaying={playing}
         {selectMusic}
+        {toggleModalRemoveMusicIsVisible}
       />
     {:else if currentTab === 'playlists'}
       <PlaylistsView
@@ -752,6 +763,7 @@
         {toggleModalDeletePlsIsVisible}
         {toggleModalAddMusicIsVisible}
         {toggleModalRemoveMusicIsVisible}
+        onReorderPlaylists={handleReorderPlaylists}
       />
     {:else if currentTab === 'logs'}
       <LogsView />
@@ -835,6 +847,7 @@
       {toggleModalAddMusicIsVisible}
       {sendMessage}
       {getMusics}
+      {getPlaylists}
       musicsOfPls={musics}
       {playlistSelected}
     />
@@ -845,6 +858,7 @@
       {toggleModalRemoveMusicIsVisible}
       {sendMessage}
       {getMusics}
+      {getPlaylists}
       musicsOfPls={musics}
       {playlistSelected}
     />

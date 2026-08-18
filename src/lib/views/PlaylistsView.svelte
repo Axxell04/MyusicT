@@ -5,8 +5,10 @@
   import { downloadProgress, defaultDownloadProgress } from "$lib/stores/download";
   import PlaylistCard from "$lib/components/PlaylistCard.svelte";
   import MusicItem from "$lib/components/MusicItem.svelte";
+  import PlaylistManagerView from "$lib/views/PlaylistManagerView.svelte";
   import Icon from "@iconify/svelte";
   import { slide } from "svelte/transition";
+  import ModalSync from "$lib/sections/Modals/ModalSync.svelte";
 
   interface Props {
     playlists: Playlist[];
@@ -20,6 +22,7 @@
     toggleModalDeletePlsIsVisible: (playlist?: Playlist) => void;
     toggleModalAddMusicIsVisible: () => void;
     toggleModalRemoveMusicIsVisible: () => void;
+    onReorderPlaylists: (playlists: Playlist[]) => void;
   }
 
   let {
@@ -34,11 +37,14 @@
     toggleModalDeletePlsIsVisible,
     toggleModalAddMusicIsVisible,
     toggleModalRemoveMusicIsVisible,
+    onReorderPlaylists,
   }: Props = $props();
 
   let playlistsExpanded = $state(true);
   let plsIsSynchronized = $state(false);
   let loadingSync = $state(false);
+  let modalSyncIsVisible = $state(false);
+  let managerIsVisible = $state(false);
 
   function selectPlaylist(playlist: Playlist) {
     getMusics('', playlist);
@@ -50,6 +56,14 @@
 
   function handleDeletePlaylist(playlist: Playlist) {
     toggleModalDeletePlsIsVisible(playlist);
+  }
+
+  function toggleModalSyncIsVisible() {
+    modalSyncIsVisible = !modalSyncIsVisible;
+  }
+
+  function toggleManagerIsVisible() {
+    managerIsVisible = !managerIsVisible;
   }
 
   async function checkPlsSynchronization() {
@@ -134,12 +148,11 @@
   <!-- Playlists Section (collapsible) -->
   <div class="shrink-0">
     <!-- Toggle button -->
-    <button
-      class="flex items-center justify-between w-full px-4 py-2 transition-colors duration-200 hover:opacity-80"
-      style="background-color: var(--bg-tertiary);"
-      onclick={togglePlaylists}
-    >
-      <div class="flex items-center gap-2">
+    <div class="flex items-center" style="background-color: var(--bg-tertiary);">
+      <button
+        class="flex items-center flex-1 gap-2 px-4 py-2 transition-colors duration-200 hover:opacity-80"
+        onclick={togglePlaylists}
+      >
         <Icon icon="lucide:list-music" class="w-4 h-4" style="color: var(--accent);" />
         <span class="text-sm font-medium" style="color: var(--text-primary);">
           Mis Playlists
@@ -152,13 +165,30 @@
             {playlistSelected.name}
           </span>
         {/if}
+      </button>
+      <div class="flex items-center gap-1 pr-2 shrink-0">
+        <!-- Manage button -->
+        <button
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:opacity-80"
+          style="background-color: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border);"
+          onclick={toggleManagerIsVisible}
+          title="Gestionar playlists"
+        >
+          <Icon icon="lucide:layout-grid" class="w-4 h-4" />
+          <span class="hidden sm:inline">Gestionar</span>
+        </button>
+        <button
+          class="p-1.5 rounded-lg transition-all duration-200 hover:opacity-80"
+          onclick={togglePlaylists}
+        >
+          <Icon
+            icon="lucide:chevron-down"
+            class="w-4 h-4 transition-transform duration-200"
+            style="color: var(--text-secondary); transform: {playlistsExpanded ? 'rotate(0deg)' : 'rotate(-90deg)'};"
+          />
+        </button>
       </div>
-      <Icon
-        icon="lucide:chevron-down"
-        class="w-4 h-4 transition-transform duration-200"
-        style="color: var(--text-secondary); transform: {playlistsExpanded ? 'rotate(0deg)' : 'rotate(-90deg)'};"
-      />
-    </button>
+    </div>
 
     <!-- Collapsible content -->
     {#if playlistsExpanded}
@@ -230,35 +260,23 @@
 
         <div class="flex items-center gap-2 shrink-0">
           <!-- Sync button -->
-          <div class="relative">
-            {#if loadingSync}
-              <div class="absolute inset-0 flex items-center justify-center z-10">
-                <div
-                  class="w-6 h-6 rounded-full border-2 animate-spin"
-                  style="border-color: var(--accent); border-top-color: transparent;"
-                ></div>
-              </div>
+          <button
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:opacity-80"
+            style="
+              background-color: {plsIsSynchronized ? 'var(--bg-primary)' : 'var(--accent)'};
+              color: {plsIsSynchronized ? 'var(--accent)' : 'white'};
+              border: 1px solid {plsIsSynchronized ? 'var(--accent)' : 'transparent'};
+            "
+            onclick={toggleModalSyncIsVisible}
+          >
+            {#if plsIsSynchronized}
+              <Icon icon="lucide:check" class="w-4 h-4" />
+              <span class="hidden sm:inline">Sincronizado</span>
+            {:else}
+              <Icon icon="lucide:refresh-cw" class="w-4 h-4" />
+              <span class="hidden sm:inline">Sincronizar</span>
             {/if}
-            <button
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:opacity-80"
-              style="
-                background-color: {plsIsSynchronized ? 'var(--bg-primary)' : 'var(--accent)'};
-                color: {plsIsSynchronized ? 'var(--accent)' : 'white'};
-                border: 1px solid {plsIsSynchronized ? 'var(--accent)' : 'transparent'};
-                opacity: {loadingSync ? '0.5' : '1'};
-              "
-              onclick={plsIsSynchronized ? desyncPls : syncPls}
-              disabled={loadingSync}
-            >
-              {#if plsIsSynchronized}
-                <Icon icon="lucide:check" class="w-4 h-4" />
-                <span class="hidden sm:inline">Sincronizado</span>
-              {:else}
-                <Icon icon="lucide:download" class="w-4 h-4" />
-                <span class="hidden sm:inline">Sincronizar</span>
-              {/if}
-            </button>
-          </div>
+          </button>
 
           <!-- Add button -->
           <button
@@ -318,3 +336,24 @@
     </div>
   {/if}
 </div>
+
+<ModalSync
+  {modalSyncIsVisible}
+  {toggleModalSyncIsVisible}
+  {playlistSelected}
+  {musics}
+  onSyncComplete={checkPlsSynchronization}
+/>
+
+<PlaylistManagerView
+  playlists={playlists.filter(p => p.id !== 0)}
+  isVisible={managerIsVisible}
+  onClose={toggleManagerIsVisible}
+  onReorder={onReorderPlaylists}
+  onDelete={handleDeletePlaylist}
+  onSelect={(playlist) => {
+    selectPlaylist(playlist);
+    managerIsVisible = false;
+  }}
+  {toggleModalNewPlsIsVisible}
+/>
