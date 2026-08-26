@@ -18,6 +18,16 @@
     }
 
     let { setToastMessage, WS, toggleModalNewPlsIsVisible, getPlaylists, toggleModalDeletePlsIsVisible, toggleModalAddMusicIsVisible, toggleModalRemoveMusicIsVisible, getMusics }: Props = $props();
+
+    function extractMusicName(response?: object): string | undefined {
+        if (!response) return undefined;
+        const candidates = ['name', 'title', 'music_name', 'song_name', 'music', 'song'];
+        for (const key of candidates) {
+            const value = (response as Record<string, unknown>)[key];
+            if (typeof value === 'string' && value.trim()) return value.trim();
+        }
+        return undefined;
+    }
     
     
     function setWSEvents (ws: WebSocket) {
@@ -41,12 +51,16 @@
 
             if (data.command_received === "download") {
                 if (data.message.toLowerCase() === "success") {
-                    appLogs.success('Descarga', 'Música descargada correctamente');
+                    const musicName = extractMusicName(data.response);
+                    const logMessage = musicName
+                        ? `Canción descargada correctamente: ${musicName}`
+                        : 'Música descargada correctamente';
+                    appLogs.success('Descarga', logMessage, data.response);
                     getPlaylists();
                     getMusics('', {id: 0, name: "Todas las canciones"});
                     setToastMessage("Descarga realizada");
                 } else {
-                    appLogs.error('Descarga', `Error: ${data.message}`);
+                    appLogs.error('Descarga', `Error al descargar: ${data.message}`);
                 }
             } else if (data.command_received === "create_playlist") {
                 appLogs.success('Playlist', `Playlist creada: ${data.message}`);
